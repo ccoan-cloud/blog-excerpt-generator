@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CCOAN Blog Excerpt Generator</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+            color: #333;
+        }
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .input-section {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #2c3e50;
+        }
+        .hint {
+            font-size: 13px;
+            color: #888;
+            font-weight: normal;
+            margin-left: 8px;
+        }
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            line-height: 1.5;
+            resize: vertical;
+            transition: border-color 0.2s;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+        .btn {
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+            margin-left: 10px;
+        }
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+        .btn-copy {
+            background: #27ae60;
+            color: white;
+        }
+        .btn-copy:hover {
+            background: #219a52;
+        }
+        .output-section {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .output-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .char-count {
+            font-size: 14px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+        .char-ok {
+            background: #d4edda;
+            color: #155724;
+        }
+        .char-warn {
+            background: #fff3cd;
+            color: #856404;
+        }
+        .char-over {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        #excerptOutput {
+            width: 100%;
+            min-height: 120px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            line-height: 1.6;
+            background: #fafafa;
+        }
+        #excerptOutput:focus {
+            outline: none;
+            border-color: #3498db;
+            background: white;
+        }
+        .button-row {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+        }
+        .extracted {
+            background: #e8f4f8;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            font-size: 13px;
+            color: #2c3e50;
+            display: none;
+        }
+        .extracted.show {
+            display: block;
+        }
+        .extracted strong {
+            color: #3498db;
+        }
+        .copy-feedback {
+            display: inline-block;
+            margin-left: 10px;
+            color: #27ae60;
+            font-weight: 600;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .copy-feedback.show {
+            opacity: 1;
+        }
+        .instructions {
+            background: #fff9e6;
+            border-left: 4px solid #f1c40f;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 0 6px 6px 0;
+        }
+        .instructions h3 {
+            margin: 0 0 10px 0;
+            color: #856404;
+        }
+        .instructions ol {
+            margin: 0;
+            padding-left: 20px;
+        }
+        .instructions li {
+            margin-bottom: 5px;
+        }
+        .mode-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding: 10px 15px;
+            background: #f0f0f0;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .mode-toggle input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        .mode-toggle label {
+            margin: 0;
+            font-weight: normal;
+            cursor: pointer;
+        }
+        .hidden {
+            display: none !important;
+        }
+        .detected-paras {
+            background: #e8f4f8;
+            padding: 12px;
+            border-radius: 4px;
+            margin-top: 10px;
+            font-size: 13px;
+            display: none;
+        }
+        .detected-paras.show {
+            display: block;
+        }
+        .detected-paras .para-preview {
+            background: white;
+            padding: 8px;
+            border-radius: 4px;
+            margin-top: 8px;
+            border-left: 3px solid #3498db;
+        }
+        .detected-paras .para-label {
+            font-weight: 600;
+            color: #3498db;
+            font-size: 12px;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>CCOAN Blog Excerpt Generator</h1>
+    <p class="subtitle">Generate 350-character excerpts in seconds</p>
+
+    <div class="instructions">
+        <h3>Quick Guide</h3>
+        <ol>
+            <li>Paste <strong>both paragraphs</strong> at once (separated by a blank line)</li>
+            <li>Click <strong>Generate Excerpt</strong></li>
+            <li>Edit if needed, then <strong>Copy</strong> to clipboard</li>
+        </ol>
+    </div>
+
+    <div class="mode-toggle">
+        <input type="checkbox" id="separateMode" onchange="toggleMode()">
+        <label for="separateMode">Paste paragraphs separately (two boxes)</label>
+    </div>
+
+    <!-- Single paste mode (default) -->
+    <div id="singleMode">
+        <div class="input-section">
+            <label>Paste Both Paragraphs <span class="hint">(separated by a blank line)</span></label>
+            <textarea id="bothParas" rows="8" placeholder="Paste both paragraphs here...
+
+The tool will detect the blank line between them."></textarea>
+            <div id="detectedParas" class="detected-paras">
+                <div class="para-label">Paragraph 1 detected:</div>
+                <div class="para-preview" id="para1Preview"></div>
+                <div class="para-label" style="margin-top: 10px;">Paragraph 2 detected:</div>
+                <div class="para-preview" id="para2Preview"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Separate paste mode (optional) -->
+    <div id="separateModeInputs" class="hidden">
+        <div class="input-section">
+            <label>First Paragraph <span class="hint">(First sentence will be extracted)</span></label>
+            <textarea id="para1" rows="4" placeholder="Paste the first paragraph here..."></textarea>
+            <div id="extracted1" class="extracted"></div>
+        </div>
+
+        <div class="input-section">
+            <label>Second Paragraph <span class="hint">(First sentence will be extracted)</span></label>
+            <textarea id="para2" rows="4" placeholder="Paste the second paragraph here..."></textarea>
+            <div id="extracted2" class="extracted"></div>
+        </div>
+    </div>
+
+    <div style="text-align: center; margin-bottom: 20px;">
+        <button class="btn btn-primary" onclick="generateExcerpt()">Generate Excerpt</button>
+        <button class="btn btn-secondary" onclick="clearAll()">Clear All</button>
+    </div>
+
+    <div class="output-section">
+        <div class="output-header">
+            <label style="margin: 0;">Generated Excerpt <span class="hint">(editable)</span></label>
+            <span id="charCount" class="char-count char-ok">0 / 350 chars</span>
+        </div>
+        <textarea id="excerptOutput" placeholder="Your excerpt will appear here..." oninput="updateCharCount()"></textarea>
+        <div class="button-row">
+            <button class="btn btn-copy" onclick="copyExcerpt()">Copy to Clipboard</button>
+            <span id="copyFeedback" class="copy-feedback">✓ Copied!</span>
+        </div>
+    </div>
+
+    <script>
+        function toggleMode() {
+            const separateMode = document.getElementById('separateMode').checked;
+            document.getElementById('singleMode').classList.toggle('hidden', separateMode);
+            document.getElementById('separateModeInputs').classList.toggle('hidden', !separateMode);
+        }
+
+        function splitIntoSentences(text) {
+            // Handle common abbreviations and split on sentence endings
+            const cleaned = text
+                .replace(/Mr\./g, 'Mr‣')
+                .replace(/Mrs\./g, 'Mrs‣')
+                .replace(/Ms\./g, 'Ms‣')
+                .replace(/Dr\./g, 'Dr‣')
+                .replace(/Prof\./g, 'Prof‣')
+                .replace(/Rev\./g, 'Rev‣')
+                .replace(/St\./g, 'St‣')
+                .replace(/Jr\./g, 'Jr‣')
+                .replace(/Sr\./g, 'Sr‣')
+                .replace(/vs\./g, 'vs‣')
+                .replace(/etc\./g, 'etc‣')
+                .replace(/i\.e\./g, 'i‣e‣')
+                .replace(/e\.g\./g, 'e‣g‣');
+            
+            // Split on sentence-ending punctuation followed by space and capital letter
+            const sentences = cleaned.split(/(?<=[.!?])\s+(?=[A-Z])/);
+            
+            // Restore abbreviations
+            return sentences.map(s => s.replace(/‣/g, '.').trim()).filter(s => s.length > 0);
+        }
+
+        function splitIntoParagraphs(text) {
+            // Split on double newlines (blank line between paragraphs)
+            const paragraphs = text.split(/\n\s*\n/).map(p => p.trim()).filter(p => p.length > 0);
+            return paragraphs;
+        }
+
+        function truncateText(text, maxLength) {
+            if (text.length <= maxLength) return text;
+            const truncated = text.substring(0, maxLength);
+            return truncated.substring(0, truncated.lastIndexOf(' ')) + '...';
+        }
+
+        function generateExcerpt() {
+            const separateMode = document.getElementById('separateMode').checked;
+            let para1, para2;
+
+            if (separateMode) {
+                para1 = document.getElementById('para1').value.trim();
+                para2 = document.getElementById('para2').value.trim();
+            } else {
+                const bothParas = document.getElementById('bothParas').value.trim();
+                const paragraphs = splitIntoParagraphs(bothParas);
+                
+                if (paragraphs.length < 2) {
+                    alert('Please paste two paragraphs separated by a blank line.');
+                    return;
+                }
+                
+                para1 = paragraphs[0];
+                para2 = paragraphs[1];
+
+                // Show detected paragraphs
+                document.getElementById('para1Preview').textContent = truncateText(para1, 150);
+                document.getElementById('para2Preview').textContent = truncateText(para2, 150);
+                document.getElementById('detectedParas').classList.add('show');
+            }
+            
+            if (!para1 && !para2) {
+                alert('Please paste at least one paragraph.');
+                return;
+            }
+
+            let excerpt = '';
+            let extracted1Text = '';
+            let extracted2Text = '';
+
+            // Extract first sentence from paragraph 1
+            if (para1) {
+                const sentences1 = splitIntoSentences(para1);
+                if (sentences1.length > 0) {
+                    extracted1Text = sentences1[0];
+                    excerpt += extracted1Text;
+                }
+            }
+
+            // Extract first sentence from paragraph 2
+            if (para2) {
+                const sentences2 = splitIntoSentences(para2);
+                if (sentences2.length >= 1) {
+                    extracted2Text = sentences2[0];
+                    if (excerpt) excerpt += ' ';
+                    excerpt += extracted2Text;
+                }
+            }
+
+            // Target ~350 characters, always ending with "..."
+            const targetLength = 347; // Leave room for "..."
+            
+            if (excerpt.length < targetLength && para2) {
+                // Need to add more text from paragraph 2's remaining sentences
+                const sentences2 = splitIntoSentences(para2);
+                if (sentences2.length >= 2) {
+                    // Add words from second sentence until we approach 350
+                    const remainingWords = sentences2[1].split(' ');
+                    let i = 0;
+                    while (i < remainingWords.length && excerpt.length < targetLength) {
+                        excerpt += ' ' + remainingWords[i];
+                        i++;
+                    }
+                }
+            }
+            
+            // Trim to ~347 chars at word boundary, then add "..."
+            if (excerpt.length > targetLength) {
+                excerpt = excerpt.substring(0, targetLength);
+                const lastSpace = excerpt.lastIndexOf(' ');
+                if (lastSpace > 300) {
+                    excerpt = excerpt.substring(0, lastSpace);
+                }
+            }
+            
+            // Always add ellipsis to invite readers to click for more
+            excerpt = excerpt.trimEnd();
+            // Remove trailing punctuation before adding ellipsis
+            excerpt = excerpt.replace(/[.,;:!?]+$/, '');
+            excerpt += '...';
+
+            document.getElementById('excerptOutput').value = excerpt;
+            updateCharCount();
+
+            // Show extracted sentences for reference (separate mode only)
+            if (separateMode) {
+                const ext1 = document.getElementById('extracted1');
+                const ext2 = document.getElementById('extracted2');
+                
+                if (extracted1Text) {
+                    ext1.innerHTML = '<strong>Extracted:</strong> ' + extracted1Text;
+                    ext1.classList.add('show');
+                } else {
+                    ext1.classList.remove('show');
+                }
+                
+                if (extracted2Text) {
+                    ext2.innerHTML = '<strong>Extracted:</strong> ' + extracted2Text;
+                    ext2.classList.remove('show');
+                } else {
+                    ext2.classList.remove('show');
+                }
+            }
+        }
+
+        function updateCharCount() {
+            const text = document.getElementById('excerptOutput').value;
+            const count = text.length;
+            const countEl = document.getElementById('charCount');
+            
+            countEl.textContent = count + ' / 350 chars';
+            
+            countEl.classList.remove('char-ok', 'char-warn', 'char-over');
+            if (count <= 350) {
+                countEl.classList.add('char-ok');
+            } else if (count <= 380) {
+                countEl.classList.add('char-warn');
+            } else {
+                countEl.classList.add('char-over');
+            }
+        }
+
+        function copyExcerpt() {
+            const output = document.getElementById('excerptOutput');
+            output.select();
+            output.setSelectionRange(0, 99999); // For mobile
+            
+            navigator.clipboard.writeText(output.value).then(() => {
+                const feedback = document.getElementById('copyFeedback');
+                feedback.classList.add('show');
+                setTimeout(() => feedback.classList.remove('show'), 2000);
+            });
+        }
+
+        function clearAll() {
+            document.getElementById('bothParas').value = '';
+            document.getElementById('para1').value = '';
+            document.getElementById('para2').value = '';
+            document.getElementById('excerptOutput').value = '';
+            document.getElementById('extracted1').classList.remove('show');
+            document.getElementById('extracted2').classList.remove('show');
+            document.getElementById('detectedParas').classList.remove('show');
+            updateCharCount();
+        }
+
+        // Initialize char count
+        updateCharCount();
+    </script>
+</body>
+</html>
